@@ -284,9 +284,10 @@ async function queueNextInEngine() {
   const ahead = (s.repeat === 'all' ? [...after, ...s.queue.slice(0, s.index + 1)] : after).slice(0, 300)
   const remote = s.context !== 'search' && !!useApp.getState().source?.installed
   // On the TV each song needs its real format (an MP3 announced as FLAC can
-  // stop the TV): the next 30 with their details, the list is renewed at
-  // each song anyway.
-  const list = s.cast.base ? ahead.slice(0, 30) : ahead
+  // stop the TV): the next 100 with their details (0.4.1: it was 30), so the
+  // music goes on for a long time even if the phone sleeps or goes away.
+  // The list is renewed at each song anyway.
+  const list = s.cast.base ? ahead.slice(0, 100) : ahead
   if (s.cast.base) await Promise.all(list.filter(x => x.local_id && !get().details[x.local_id]).map(x => loadDetails(x.local_id)))
   const items = []
   for (const [i, song] of list.entries()) {

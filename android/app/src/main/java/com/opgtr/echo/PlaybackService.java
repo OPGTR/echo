@@ -457,7 +457,13 @@ public class PlaybackService extends MediaLibraryService {
         if (items.isEmpty() || next == null) return;
         items.addAll(next);
         List<MediaItem> list = mediaItems(next, cast);
-        try { if (!list.isEmpty()) active.addMediaItems(list); } catch (RuntimeException e) { Log.w(TAG, "upcoming: " + e.getMessage()); }
+        // The TV takes a message of limited size: a long list goes in packs of 20.
+        int pack = cast ? 20 : Integer.MAX_VALUE;
+        try {
+            for (int from = 0; from < list.size(); from += pack) {
+                active.addMediaItems(list.subList(from, Math.min(list.size(), from + pack)));
+            }
+        } catch (RuntimeException e) { Log.w(TAG, "upcoming: " + e.getMessage()); }
         saveResume();
     }
 
