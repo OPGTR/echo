@@ -8,6 +8,7 @@ import Search, { CatalogueAlbum, CatalogueArtist } from './screens/Search'
 import Library, { LocalAlbum, LocalArtist, FollowsScreen } from './screens/Library'
 import { Downloads, Onboarding, Startup } from './screens/Settings'
 import Playlists, { PlaylistScreen, ImportScreen, MixCreate, LikedScreen, AddSongs, CoverPicker } from './screens/Playlists'
+import DebugScreen from './screens/Debug'
 import { SettingsHome, ThemeScreen, EqualizerScreen, EqSongScreen, QualityScreen, AudioTest, SourcesScreen, FoldersScreen, StartScreen, UpdateScreen, DislikesScreen } from './screens/Preferences'
 import { DEFAULT_PREFS } from './store'
 import { applyTheme } from './theme'
@@ -36,6 +37,7 @@ function Screen() {
       case 'folders': return <FoldersScreen />
       case 'start': return <StartScreen />
       case 'update': return <UpdateScreen />
+      case 'debug': return <DebugScreen />
       case 'playlist': return <PlaylistScreen key={top.id} id={top.id} />
       case 'liked': return <LikedScreen />
       case 'add-songs': return <AddSongs id={top.id} />

@@ -51,7 +51,22 @@ function validateURL(raw, permissions) {
 }
 class ExtensionNetwork {
   constructor(permissions) { this.permissions = permissions; this.cookies = new CookieJar() }
-  async request(raw, { method = 'GET', body, headers = {}, signal, directMedia = false, stallMs = 30000 } = {}) {
+  // Each web request an extension makes is noted for the Diagnostic screen (host, path, status, time; no query).
+  async request(raw, options = {}) {
+    const t0 = Date.now()
+    let where = ''
+    try { const u = new URL(String(raw)); where = u.hostname + u.pathname } catch { where = '?' }
+    const debug = require('../debug')
+    try {
+      const r = await this._request(raw, options)
+      debug.record('http', { method: options.method || 'GET', where, status: r.status, ms: Date.now() - t0 })
+      return r
+    } catch (error) {
+      debug.record('http', { method: options.method || 'GET', where, error: debug.redact(error?.message || error, 200), ms: Date.now() - t0 })
+      throw error
+    }
+  }
+  async _request(raw, { method = 'GET', body, headers = {}, signal, directMedia = false, stallMs = 30000 } = {}) {
     let url = validateURL(raw, this.permissions)
     headers = Object.fromEntries(Object.entries(headers).filter(([k]) => !/^(host|content-length|connection|transfer-encoding|proxy-authorization)$/i.test(k)).map(([k,v]) => [k, String(v)]))
     for (let hop = 0; hop <= 5; hop++) {

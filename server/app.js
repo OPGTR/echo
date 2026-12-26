@@ -105,6 +105,21 @@ function createApp() {
   app.post('/api/library/scan', wrap(() => { library.scan({ extraFolders: scanRoots() }).catch(e => console.warn('[scan]', e.message)); return { ...library.status, scanning: true } }))
   app.get('/api/library/status', wrap(() => ({ ...library.status })))
   app.get('/api/library/stats', wrap(() => library.stats()))
+  // Diagnostic screen (Réglages): what the sources did, the server's log, the connection.
+  app.get('/api/debug', wrap(() => {
+    const debug = require('./debug')
+    const mem = process.memoryUsage()
+    return {
+      version, node: process.version, platform, uptime: Math.round(process.uptime()),
+      memory_mb: { rss: Math.round(mem.rss / 1048576), heap: Math.round(mem.heapUsed / 1048576) },
+      sources: sources.list().map(s => ({ id: s.id, name: s.name, installed: s.installed, enabled: s.enabled, ready: s.ready, version: s.version })),
+      quality: getSetting('quality_tier') || 'cd',
+      downloads: downloads.list().slice(0, 40).map(d => ({ title: d.title, artist: d.artist, deezer_id: d.deezer_id, status: d.status, message: d.message, error: d.error, updated_at: d.updated_at })),
+      ...debug.snapshot(),
+    }
+  }))
+  app.post('/api/debug/ping', wrap(() => require('./debug').pingAll()))
+  app.post('/api/debug/clear', wrap(() => { require('./debug').clear(); return { ok: true } }))
   app.get('/api/library/tracks', wrap(req => library.tracks({ sort: req.query.sort, q: req.query.q, liked: req.query.liked === '1', limit: req.query.limit, offset: req.query.offset })))
   app.get('/api/library/albums', wrap(req => library.albums({ q: req.query.q })))
   app.get('/api/library/album', wrap(req => library.albumTracks(String(req.query.album || ''), String(req.query.artist || ''))))

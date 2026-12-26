@@ -18,7 +18,8 @@ try { fs.mkdirSync(process.env.ECHO_DATA_DIR, { recursive: true }) } catch {}
 try { process.chdir(dataRoot) } catch {}
 
 const recent = []
-const remember = line => { recent.push(String(line).slice(0, 1000)); if (recent.length > 60) recent.shift() }
+const debug = require('./debug')
+const remember = line => { recent.push(String(line).slice(0, 1000)); if (recent.length > 60) recent.shift(); debug.logLine(line) }
 for (const level of ['log', 'warn', 'error']) {
   const original = console[level].bind(console)
   console[level] = (...args) => {

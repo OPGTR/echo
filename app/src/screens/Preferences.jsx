@@ -128,6 +128,7 @@ export function SettingsHome() {
       <div className="grp">Écho</div>
       <div className="set-card">
         <Row label={t('Mises à jour')} value={update?.available ? t('{v} disponible', { v: update.version }) : t('À jour')} accent={!!update?.available} onClick={() => open({ type: 'update' })} />
+        <Row label={t('Diagnostic')} value={t('Téléchargements, sources')} onClick={() => open({ type: 'debug' })} />
         <Row label={t('À propos')} value={version} onClick={showAbout} />
       </div>
     </div>

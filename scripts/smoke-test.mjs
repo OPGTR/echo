@@ -346,6 +346,17 @@ try {
   ok('0.4: the car\'s equalizer button goes to the next preset and is kept', eq1.name === 'Basses+' && (await api('/prefs')).eq?.preset === 'bass' && (await api('/prefs')).theme === 'luce', JSON.stringify(eq1))
   const back = await api('/auto/resume', { songs: [{ local_id: by['Formation'].id, title: 'Formation' }], index: 0 })
   ok('0.4: what was playing comes back when the car starts', back?.items?.[0]?.id === by['Formation'].id && /Basses\+/.test(back.items[0].quality), JSON.stringify(back).slice(0, 200))
+  // 0.4.0.6: the Diagnostic screen's data, and no secret in it
+  {
+    const { createRequire } = await import('node:module')
+    const debug = createRequire(import.meta.url)('../server/debug.js')
+    const clean = debug.redact('GET https://x.test/a?token=SECRET123&b=2 Authorization: Bearer abcdef.ghijkl cookie=XYZ987 ' + 'A'.repeat(60))
+    ok('0.4.0.6: no secret in the traces', !/SECRET123|abcdef\.ghijkl|XYZ987|AAAAAAAAAA/.test(clean) && /x\.test\/a\?token=…&b=2/.test(clean), clean)
+    const d = await api('/debug')
+    ok('0.4.0.6: /debug gives sources, downloads, traces and the log', Array.isArray(d.sources) && Array.isArray(d.downloads) && Array.isArray(d.events) && Array.isArray(d.lines) && d.lines.length > 0 && d.node && d.memory_mb?.rss > 0, JSON.stringify(d).slice(0, 160))
+    const cleared = await api('/debug/clear', {})
+    ok('0.4.0.6: the traces can be cleared', cleared.ok && (await api('/debug')).events.length === 0)
+  }
 } catch (e) {
   ok('smoke test ran', false, e.stack)
 } finally {

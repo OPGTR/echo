@@ -303,7 +303,8 @@ class ExtensionHost {
       }catch(error){return {success:false,error:error.message}}
     }
     if(method==='progress'){this.addonProgress(args[0]);return true}
-    if(method==='log')return true // Guest logs never expose account tokens to application logs.
+    // Guest logs never expose account tokens to application logs; the Diagnostic screen keeps them, with secrets removed.
+    if(method==='log'){try{require('../debug').record('ext',{addon:this.addon?.name||'',msg:require('../debug').redact(args.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '))})}catch{}return true}
     if(method==='encode')return {__bytes:[...Buffer.from(args[0])]}
     if(method==='decode')return Buffer.from(args[0]).toString()
     if(method==='base64Bytes')return Buffer.from(args[0]).toString('base64')

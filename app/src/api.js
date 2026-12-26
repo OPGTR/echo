@@ -52,6 +52,9 @@ export const api = {
   findArtist: name => call(`/catalogue/find-artist${q({ name })}`),
 
   downloads: () => call('/downloads'),
+  debug: () => call('/debug'),
+  debugPing: () => call('/debug/ping', { method: 'POST', body: {} }),
+  debugClear: () => call('/debug/clear', { method: 'POST', body: {} }),
   download: (items, { play = false, origin = null } = {}) => call('/downloads', { method: 'POST', body: { items, play, origin } }),
   waitDownload: (deezerId, timeout = 60000) => call(`/downloads/wait${q({ deezer_id: deezerId, timeout })}`),
   cancelDownload: id => call(`/downloads/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} }),

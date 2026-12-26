@@ -235,10 +235,12 @@ async function fromSource(source, j, meta, signal, onProgress) {
   const wanted = getSetting('quality_tier') || 'cd'
   let lastError = null
   for (const quality of sources.qualityChoices(source, wanted)) {
+    const t0 = Date.now()
     try {
       return await sources.service().download(source.key, id, { signal, quality, onProgress })
     } catch (error) {
       if (signal.aborted) throw error
+      require('./debug').record('dl', { source: source.name, quality, ms: Date.now() - t0, error: require('./debug').redact(error?.message || error, 600) })
       lastError = error
       // Only "this quality isn't there" is worth another quality.
       if (!/quality|not available|unavailable|format|bitrate|lossless|hi-?res/i.test(error?.message || '')) break
@@ -291,6 +293,7 @@ async function run(j, signal) {
   let artifact = null
   let via = null
   const errors = []
+  require('./debug').record('dl', { start: true, title: meta.title, artist: meta.artist, deezer: j.deezer_id, chain: chain.map(c => c.name).join(' > ') })
   for (const source of chain) {
     if (errors.length) update(j.id, { message: `try:${source.name}`, progress: 0, error: failures(errors) })
     try {
@@ -304,6 +307,7 @@ async function run(j, signal) {
         update(j.id, { progress: Math.max(0, Math.min(99, u.percent)) })
       })
       via = source
+      require('./debug').record('dl', { source: source.name, ok: true, title: meta.title })
       break
     } catch (error) {
       if (signal.aborted) throw error
