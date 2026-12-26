@@ -357,6 +357,27 @@ try {
     const cleared = await api('/debug/clear', {})
     ok('0.4.0.6: the traces can be cleared', cleared.ok && (await api('/debug')).events.length === 0)
   }
+  // 0.4.0.7: a failed download is tried again right away (the service that said 503 then works)
+  {
+    const { createRequire } = await import('node:module')
+    const { retrying } = createRequire(import.meta.url)('../server/retry.js')
+    const seen = []
+    let n = 0
+    const value = await retrying(async attempt => { n = attempt; if (attempt < 3) throw new Error('Provider temporarily unavailable'); return 'done' }, { delays: [5, 5], onRetry: a => seen.push(a) })
+    ok('0.4.0.7: a download that fails twice and works the third time succeeds', value === 'done' && n === 3 && seen.join() === '2,3', `${value} ${n} ${seen}`)
+    let calls = 0
+    const gaveUp = await retrying(async () => { calls++; throw new Error('503') }, { delays: [5, 5] }).catch(e => e.message)
+    ok('0.4.0.7: it gives up after 3 tries', gaveUp === '503' && calls === 3, `${gaveUp} ${calls}`)
+    let verifyCalls = 0
+    await retrying(async () => { verifyCalls++; throw Object.assign(new Error('VERIFY_REQUIRED'), { needsVerification: true }) }, { delays: [5, 5], retryable: e => !e.needsVerification }).catch(() => {})
+    ok('0.4.0.7: no new try when a verification is needed', verifyCalls === 1, String(verifyCalls))
+    const ctl = new AbortController()
+    let abortedCalls = 0
+    const p = retrying(async () => { abortedCalls++; throw new Error('503') }, { delays: [200, 200], signal: ctl.signal }).catch(e => e.message)
+    setTimeout(() => ctl.abort(), 30)
+    await p
+    ok('0.4.0.7: cancelling stops the new tries', abortedCalls === 1, String(abortedCalls))
+  }
 } catch (e) {
   ok('smoke test ran', false, e.stack)
 } finally {

@@ -15,7 +15,7 @@ export function Downloads() {
   const downloads = useApp(s => s.downloads)
   useEffect(() => { pokeDownloads() }, [])
   const via = d => (d.message?.startsWith('via:') ? ` · ${t('via {s}', { s: d.message.slice(4) })}` : '')
-  const trying = d => (d.message?.startsWith('try:') ? ` · ${t('essai avec {s}', { s: d.message.slice(4) })}` : '')
+  const trying = d => (d.message?.startsWith('try:') ? ` · ${t('essai avec {s}', { s: d.message.slice(4) })}` : d.message?.startsWith('retry:') ? ` · ${t('nouvel essai ({n}/3)', { n: d.message.slice(6) })}` : '')
   const label = d => ({ queued: t('En file'), downloading: `${t('Téléchargement…')} ${Math.round(d.progress || 0)} %${trying(d)}`, saving: t('Enregistrement…'), done: `${t('Terminé')}${via(d)}`, error: t('Échec'), cancelled: t('Annulé') }[d.status])
   return (
     <div className="page">

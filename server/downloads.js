@@ -19,6 +19,7 @@ const { downloadDirs } = require('./paths')
 const library = require('./library')
 const deezer = require('./deezer')
 const sources = require('./sources')
+const { retrying } = require('./retry')
 const { sniff } = require('./platform/tools')
 
 const CONCURRENCY = 2
@@ -127,7 +128,7 @@ async function pump() {
       const controller = new AbortController()
       active.set(next.id, controller)
       update(next.id, { status: 'downloading', progress: 0, message: null, error: null })
-      run(next, controller.signal)
+      runAgain(next, controller.signal)
         .catch(error => {
           if (controller.signal.aborted) return
           const verify = error?.needsVerification ?? /VERIFY_REQUIRED|verification|captcha|session/i.test(error?.message || '')
@@ -270,6 +271,27 @@ function reason(message) {
 }
 const failures = errors => errors.map(e => `${e.source} : ${reason(e.message)}`).join('\n')
 
+// A failure that may pass (a source's service says 503, then works): the whole chain is tried
+// again right away, twice (after 3 s, then 8 s). Not when a verification is needed, when no
+// source is set up, or when every source says the song isn't there.
+const NOT_THERE = /introuvable|not found|no .*match|not available in|unavailable in your|geo|region/i
+function worthAnotherTry(error) {
+  if (error?.needsVerification || error?.message === 'NO_SOURCE') return false
+  const list = error?.errors
+  if (Array.isArray(list) && list.length && list.every(e => NOT_THERE.test(e.message || ''))) return false
+  return true
+}
+function runAgain(j, signal) {
+  return retrying(() => run(j, signal), {
+    signal,
+    retryable: worthAnotherTry,
+    onRetry: (attempt, error) => {
+      update(j.id, { message: `retry:${attempt}`, progress: 0, error: String(error?.message || error).slice(0, 500) })
+      require('./debug').record('dl', { retry: attempt, title: j.title })
+    },
+  })
+}
+
 async function run(j, signal) {
   const chain = sources.downloadChain()
   if (!chain.length) throw new Error('NO_SOURCE')
@@ -317,6 +339,7 @@ async function run(j, signal) {
   }
   if (!artifact) {
     const err = new Error(failures(errors))
+    err.errors = errors
     err.needsVerification = errors.length > 0 && errors.every(e => e.verify)
     err.verifySource = errors.find(e => e.verify)?.id || null
     throw err

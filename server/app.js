@@ -110,9 +110,9 @@ function createApp() {
     const debug = require('./debug')
     const mem = process.memoryUsage()
     return {
-      version, node: process.version, platform, uptime: Math.round(process.uptime()),
+      version, node: process.version, platform: process.platform, uptime: Math.round(process.uptime()),
       memory_mb: { rss: Math.round(mem.rss / 1048576), heap: Math.round(mem.heapUsed / 1048576) },
-      sources: sources.list().map(s => ({ id: s.id, name: s.name, installed: s.installed, enabled: s.enabled, ready: s.ready, version: s.version })),
+      sources: sources.sources().map(s => ({ id: s.id, name: s.name, installed: s.installed, enabled: s.enabled, ready: s.ready, version: s.version })),
       quality: getSetting('quality_tier') || 'cd',
       downloads: downloads.list().slice(0, 40).map(d => ({ title: d.title, artist: d.artist, deezer_id: d.deezer_id, status: d.status, message: d.message, error: d.error, updated_at: d.updated_at })),
       ...debug.snapshot(),

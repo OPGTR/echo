@@ -16,6 +16,7 @@ function eventLine(e) {
   const at = clock(e.t)
   if (e.kind === 'http') return `${at}  ${e.method} ${e.where}  ${e.error ? `✗ ${e.error}` : e.status}  ${e.ms} ms`
   if (e.kind === 'ext') return `${at}  [${e.addon}] ${e.msg}`
+  if (e.retry) return `${at}  ↻ ${t('nouvel essai')} ${e.retry}/3 : ${e.title || ''}`
   if (e.start) return `${at}  ▶ ${e.artist} – ${e.title} (Deezer ${e.deezer})  ${e.chain}`
   if (e.ok) return `${at}  ✓ ${e.source}`
   return `${at}  ✗ ${e.source}${e.quality ? ` (${e.quality})` : ''}  ${e.ms} ms : ${e.error}`

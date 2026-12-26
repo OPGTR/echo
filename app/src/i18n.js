@@ -118,6 +118,8 @@ const EN = {
   'Écho n’a pas pu démarrer': 'Écho couldn’t start',
   'Copier le rapport': 'Copy the report',
   'Diagnostic': 'Diagnostics',
+  'nouvel essai': 'new try',
+  'nouvel essai ({n}/3)': 'new try ({n}/3)',
   'Téléchargements, sources': 'Downloads, sources',
   'Mémoire': 'Memory',
   'tas': 'heap',
